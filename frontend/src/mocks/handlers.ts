@@ -2034,7 +2034,6 @@ const mockClaudeCodeProfiles = [
         id: 'p1',
         name: 'ds',
         description: 'DeepSeek profile for cost-effective development',
-        unified: false,
         created_at: '2024-01-01T00:00:00Z',
         updated_at: '2024-01-01T00:00:00Z',
     },
@@ -2042,7 +2041,6 @@ const mockClaudeCodeProfiles = [
         id: 'p2',
         name: 'sonnet',
         description: 'Claude Sonnet profile for balanced performance',
-        unified: false,
         created_at: '2024-01-15T00:00:00Z',
         updated_at: '2024-01-15T00:00:00Z',
     },
@@ -2050,7 +2048,6 @@ const mockClaudeCodeProfiles = [
         id: 'p3',
         name: 'codex',
         description: 'Codex profile for code generation tasks',
-        unified: true,
         created_at: '2024-02-01T00:00:00Z',
         updated_at: '2024-02-01T00:00:00Z',
     },
@@ -2078,15 +2075,15 @@ const mockProfileClaudeConfigs: Record<string, { preferences: Record<string, str
 
 const mockProfileClaudeConfigData = (profileId: string) => {
     const profile = mockClaudeCodeProfiles.find(item => item.id === profileId)
-    const model = profile?.unified ? 'cc' : 'default'
+    const slots = mockCCSlots[`claude_code:${profileId}`] ?? []
+    const slotModel = (slot: string) => slots.includes(slot) ? slot : 'cc'
     const basePreferences = {
         ...mockMainClaudeCodePreferences,
-        ANTHROPIC_MODEL: model,
-        ANTHROPIC_DEFAULT_HAIKU_MODEL: profile?.unified ? model : 'haiku',
-        ANTHROPIC_DEFAULT_SONNET_MODEL: profile?.unified ? model : 'sonnet',
-        ANTHROPIC_DEFAULT_OPUS_MODEL: profile?.unified ? model : 'opus',
-        ANTHROPIC_DEFAULT_FABLE_MODEL: profile?.unified ? model : 'fable',
-        CLAUDE_CODE_SUBAGENT_MODEL: profile?.unified ? model : 'subagent',
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: slotModel('haiku'),
+        ANTHROPIC_DEFAULT_SONNET_MODEL: slotModel('sonnet'),
+        ANTHROPIC_DEFAULT_OPUS_MODEL: slotModel('opus'),
+        ANTHROPIC_DEFAULT_FABLE_MODEL: slotModel('fable'),
+        CLAUDE_CODE_SUBAGENT_MODEL: slotModel('subagent'),
     }
     const stored = mockProfileClaudeConfigs[profileId]
     const overrideKeys = stored?.overrideKeys ?? []
@@ -3011,7 +3008,7 @@ export const handlers: RequestHandler[] = [
         return HttpResponse.json({ success: true, output_dir: '/home/demo/.tingly-box/image' })
     }),
 
-    // Claude Code slots with a rule of their own (unified mode).
+    // Claude Code slots with a rule of their own.
     http.get('/api/v1/scenario/:scenario/claude-code/slots', ({ params }) => {
         const { scenario } = params as { scenario: string }
         return HttpResponse.json({ success: true, data: { slots: mockCCSlots[scenario] ?? [] } })
@@ -3052,12 +3049,12 @@ export const handlers: RequestHandler[] = [
         return HttpResponse.json({ success: true })
     }),
 
-    // Scenario config (per-scenario UI prefs incl. unified vs. separate mode)
+    // Scenario config (per-scenario UI prefs)
     http.get('/api/v1/scenario/:scenario', ({ params }) => {
         const { scenario } = params as { scenario: string }
         return HttpResponse.json({
             success: true,
-            data: { scenario, config_mode: 'unified' },
+            data: { scenario, flags: {} },
         })
     }),
 
@@ -3076,7 +3073,7 @@ export const handlers: RequestHandler[] = [
             data: {
                 scenario,
                 // Mock mode keeps the gated features on so their pages are screenshot-able.
-                flags: { unified: true, separate: false, skip_usage: false, guardrails: true, skill_ide: true, projects: true },
+                flags: { skip_usage: false, guardrails: true, skill_ide: true, projects: true },
                 string_flags: Object.fromEntries(stringFlags.map((flag) => [flag, mockScenarioStringFlags.get(`${scenario}/${flag}`) ?? ''])),
             },
         })
@@ -4791,7 +4788,6 @@ export const handlers: RequestHandler[] = [
             id: `profile-${Date.now()}`,
             name: body.name,
             description: body.description || '',
-            unified: body.unified ?? true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
         }
@@ -4807,7 +4803,7 @@ export const handlers: RequestHandler[] = [
         const body = await request.json().catch(() => ({})) as any
         // "default" is the main Claude Code config.
         const source = profileId === 'default'
-            ? { name: 'default', unified: true, description: '' }
+            ? { name: 'default', description: '' }
             : mockClaudeCodeProfiles.find(p => p.id === profileId)
         if (!source) {
             return HttpResponse.json({ success: false, error: 'profile not found' }, { status: 404 })
@@ -4848,7 +4844,6 @@ export const handlers: RequestHandler[] = [
 
         if (body.name !== undefined) profile.name = body.name
         if (body.description !== undefined) profile.description = body.description
-        if (body.unified !== undefined) profile.unified = body.unified
         if (body.mcp_profile !== undefined) (profile as any).mcp_profile = body.mcp_profile
         profile.updated_at = new Date().toISOString()
 
