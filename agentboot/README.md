@@ -58,7 +58,8 @@ treat this as the change-review checklist, not an aspiration.
 - **Session config** — `SessionConfig`, `SharedDir`, `Grant`,
   `ConfigRenderer` (`AgentService`/`Engine.RenderSessionConfig`), and the
   launch options `ToolsOff` (`ToolGroup`), `HostToolsAllowed`,
-  `EagerHostTools`, `ResumeInterruptedTurn`: what a host grants a session,
+  `EagerHostTools`, `EndTurnTools` (`HostTool`), `ResumeInterruptedTurn`:
+  what a host grants a session,
   written by the agent's adapter (P3b).
 - **Persistent sessions** — `AgentService.Open` (returns a `PersistentSession`
   via the optional `PersistentAgent` capability interface), `Conductor`,

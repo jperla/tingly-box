@@ -154,6 +154,17 @@ func TestLaunchSignatureChangesWhenTheAddedDirectoriesChange(t *testing.T) {
 	}
 }
 
+func TestLaunchSignatureChangesWhenTheEndTurnToolsChange(t *testing.T) {
+	none := agentboot.ExecutionOptions{}
+	one := agentboot.ExecutionOptions{EndTurnTools: []agentboot.HostTool{{Server: "p", Name: "no_update"}}}
+	if launchSignature(none) == launchSignature(one) {
+		t.Fatal("end-turn tools are read at launch: adding one must restart the resident process")
+	}
+	if launchSignature(none) != launchSignature(agentboot.ExecutionOptions{EndTurnTools: []agentboot.HostTool{}}) {
+		t.Fatal("none must keep the signature a process had before")
+	}
+}
+
 func TestLaunchSignatureChangesWhenMCPChanges(t *testing.T) {
 	a := agentboot.ExecutionOptions{MCPServers: map[string]interface{}{"projects": map[string]interface{}{"url": "http://localhost/one"}}}
 	b := agentboot.ExecutionOptions{MCPServers: map[string]interface{}{"projects": map[string]interface{}{"url": "http://localhost/two"}}}

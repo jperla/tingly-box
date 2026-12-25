@@ -812,6 +812,11 @@ func launchSignature(opts agentboot.ExecutionOptions) string {
 	if opts.EagerHostTools {
 		suggest += "\x00eager-host-tools"
 	}
+	// End-turn tools travel in the launch's environment; none keeps the
+	// signature a process started before they existed.
+	for _, t := range opts.EndTurnTools {
+		suggest += "\x00end-turn\x00" + t.Server + "\x00" + t.Name
+	}
 	// Extra directories are read at launch (their skills load then). None
 	// keeps the signature a process started before they existed.
 	if len(opts.AddDirs) > 0 {

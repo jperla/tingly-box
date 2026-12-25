@@ -128,6 +128,13 @@ type ExecutionOptions struct {
 	// otherwise defers MCP tools behind its tool search, which small or
 	// compatible models may never call).
 	EagerHostTools bool
+	// EndTurnTools are host tools whose successful call is a complete turn:
+	// the model may stop after it with no text, and the agent must not nudge
+	// it to "produce a visible response". A tool that ends a turn on purpose
+	// (the Projects coordinator's no_update) needs this; without it Claude
+	// Code takes the empty answer after the call for a failed response and
+	// asks the model to go on. Read at launch.
+	EndTurnTools []HostTool
 
 	// MCP servers (per-execution override)
 	MCPServers map[string]interface{}

@@ -136,7 +136,12 @@ func (t *coordinatorToolTurn) run(store *db.Store, tool string, editsProject boo
 		return textResult("Not done: no coordinator turn is active, so this tool did nothing. Tell the user it was not done and ask them to send the request again.", true), nil
 	}
 	if t.quiet.Load() {
-		return textResult("This coordinator turn has already ended with no_update.", true), nil
+		if tool == toolNoUpdate {
+			// Ending an ended turn again is what the model asked for: a
+			// success, or it reads the refusal as a failure and retries.
+			return textResult(noUpdateAgainText, false), nil
+		}
+		return textResult(afterNoUpdateText(tool), true), nil
 	}
 	current, err := store.GetProject(snapshot.ID)
 	if err != nil {
@@ -164,6 +169,15 @@ func (t *coordinatorToolTurn) run(store *db.Store, tool string, editsProject boo
 		}
 	}
 	return res, err
+}
+
+// noUpdateAgainText answers a no_update in a turn that already ended with one.
+const noUpdateAgainText = "Already done: this turn already ended with no_update and nothing is posted. Stop here: write nothing and call no more tools."
+
+// afterNoUpdateText refuses another tool in a turn that ended with no_update:
+// the call did nothing, and the turn is over.
+func afterNoUpdateText(tool string) string {
+	return fmt.Sprintf("Not done: this turn already ended with no_update, so %s did nothing. Stop here: write nothing and call no more tools. If something still needs doing, it waits for the next turn.", tool)
 }
 
 // settingsChangedText refuses a tool call because the project's settings

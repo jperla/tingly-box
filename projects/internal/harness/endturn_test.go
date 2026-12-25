@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tingly-dev/tingly-box/agentboot"
 	"github.com/tingly-dev/tingly-box/projects/internal/coordtest"
 	"github.com/tingly-dev/tingly-box/projects/internal/db"
 )
@@ -97,4 +98,42 @@ func TestEndTurnNoUpdateOnUserMessageIsNotAReply(t *testing.T) {
 
 	assert.Contains(t, refused, "needs a reply")
 	assert.Empty(t, assistantTexts(w))
+}
+
+// E4: no_update ends the turn for good. Claude Code is told it is a turn-ending
+// tool, so it does not nudge the model for visible text after it; and a repeat
+// in the same turn is a success that tells the model to stop, not an error the
+// model keeps retrying.
+func TestEndTurnNoUpdateRepeatIsAnIdempotentStop(t *testing.T) {
+	var first, again coordtest.Call
+	var endTurn []agentboot.HostTool
+	w := New(t, Options{
+		Files: projectsRepo,
+		Actor: Diligent("done"),
+		Brain: func(c *coordtest.Turn) error {
+			switch {
+			case c.CheckIn():
+				endTurn = c.Opts.EndTurnTools
+				c.Call("no_update", map[string]string{"reason": "routine report"})
+				c.Call("no_update", map[string]string{"reason": "again"})
+				calls := c.Calls()
+				first, again = calls[len(calls)-2], calls[len(calls)-1]
+			default:
+				startThread(c, endTool, "Add the no_update tool.")
+				c.Reply("Started.")
+			}
+			return nil
+		},
+	})
+
+	w.Say("Add an end-of-turn tool.")
+	w.ThreadIs(endTool, db.ThreadReady)
+	w.Quiet()
+
+	assert.Equal(t, []agentboot.HostTool{{Server: "tingly-projects", Name: "no_update"}}, endTurn,
+		"the coordinator's session knows no_update ends its turn")
+	assert.False(t, first.IsError, first.Out)
+	assert.False(t, again.IsError, "a repeated no_update is not a failure: %s", again.Out)
+	assert.Contains(t, again.Out, "Stop here")
+	assert.Equal(t, []string{"Started."}, assistantTexts(w), "the report turn posted nothing")
 }

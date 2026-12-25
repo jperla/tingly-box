@@ -54,3 +54,24 @@ func TestPrepare_ToolGroupsAndHostTools(t *testing.T) {
 		assert.NotEqual(t, "ENABLE_TOOL_SEARCH=false", kv)
 	}
 }
+
+// End-turn host tools reach Claude Code as its terminal MCP tools, by their
+// mcp__server__tool names; none sets nothing.
+func TestPrepare_EndTurnTools(t *testing.T) {
+	envOf := func(env []string) string {
+		last := ""
+		for _, kv := range env {
+			if v, ok := strings.CutPrefix(kv, EnvTerminalMCPTools+"="); ok {
+				last = v
+			}
+		}
+		return last
+	}
+	_, env := prepare(t, agentboot.ExecutionOptions{EndTurnTools: []agentboot.HostTool{
+		{Server: "tingly-projects", Name: "no_update"}, {Server: "s", Name: "done"},
+	}})
+	assert.Equal(t, "mcp__tingly-projects__no_update,mcp__s__done", envOf(env))
+
+	_, env = prepare(t, agentboot.ExecutionOptions{})
+	assert.Empty(t, envOf(env))
+}

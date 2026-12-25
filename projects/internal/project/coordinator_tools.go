@@ -412,9 +412,13 @@ func (c *Coordinator) resolveThread(_ context.Context, p *db.Project, in struct 
 	return "resolved", nil
 }
 
+// noUpdateDoneText is no_update's answer: the turn is over, so the model must
+// not go on to write or call anything ("ok" alone left it unsure).
+const noUpdateDoneText = "Done: this turn has ended and nothing is posted. Stop here: write nothing and call no more tools."
+
 // noUpdate ends the turn; the gate (coordinatorToolTurn.run) does the rest.
 func (c *Coordinator) noUpdate(context.Context, *db.Project, struct{ Reason string }) (string, error) {
-	return "ok", nil
+	return noUpdateDoneText, nil
 }
 
 func (c *Coordinator) remember(_ context.Context, p *db.Project, in struct{ Topic, Content, Summary string }) (string, error) {

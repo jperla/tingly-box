@@ -392,6 +392,10 @@ func (s *coordinatorSessions) launchOptions(ctx context.Context, p *db.Project, 
 		// small or compatible models may never look them up.
 		EagerHostTools:   true,
 		HostToolsAllowed: []string{builtinToolsServer},
+		// no_update is a whole turn: Claude Code must take the empty
+		// answer after it as the end, not nudge the model for visible
+		// text (which made it call no_update again and again).
+		EndTurnTools: []agentboot.HostTool{{Server: builtinToolsServer, Name: toolNoUpdate}},
 		// The coordinator acts only through the Projects tools. The agent's
 		// own schedulers are off too: a job made with them lives in the
 		// session, which exits after its turn, so it never runs and the

@@ -205,13 +205,13 @@ error=true
 path is required
 == no_update {"reason":"nothing to say"}
 error=false
-ok
+Done: this turn has ended and nothing is posted. Stop here: write nothing and call no more tools.
 == list_threads {}
 error=true
-This coordinator turn has already ended with no_update.
+Not done: this turn already ended with no_update, so list_threads did nothing. Stop here: write nothing and call no more tools. If something still needs doing, it waits for the next turn.
 == no_update {}
-error=true
-This coordinator turn has already ended with no_update.
+error=false
+Already done: this turn already ended with no_update and nothing is posted. Stop here: write nothing and call no more tools.
 == update_instructions {"instructions":"Be brief."}
 error=false
 instructions updated

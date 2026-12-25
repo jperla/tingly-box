@@ -128,6 +128,7 @@ agentboot 让宿主（今天是 Projects，IM 经 Projects 线程接入）用七
 |---|---|
 | 宿主工具走 MCP（`--mcp-config`，能力 URL 绑定线程），由宿主执行，不经过 agentboot 的数据路径 | 各家 agent 都支持 MCP |
 | 自带工具按工具组关（`ToolGroup`、`ToolsOff`），适配层换成 Claude 的工具名；`HostToolsAllowed`、`EagerHostTools` 给协调者用 | 宿主不认识 Claude 的工具名 |
+| `EndTurnTools`（`HostTool{Server, Name}`）：宿主工具调用成功即一个完整回合，之后模型不写字也算结束；Claude 适配层写成 `CLAUDE_CODE_TERMINAL_MCP_TOOLS=mcp__<server>__<tool>`（CLI 2.1.337 验证；失败的调用不算；旧 CLI 忽略），属启动参数，进签名 | 否则 Claude Code 把工具后的空回答当失败，注入“previous response had no visible output”让模型继续 |
 
 ## 8 代码组织
 

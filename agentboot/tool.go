@@ -15,3 +15,10 @@ const (
 	ToolCrossSession ToolGroup = "cross_session" // message or list other sessions
 	ToolScheduling   ToolGroup = "scheduling"    // the agent's own schedulers
 )
+
+// HostTool names one tool of a host tool server (MCP): Server is the server's
+// name in the session's MCP configuration, Name the tool's name on it.
+type HostTool struct {
+	Server string
+	Name   string
+}

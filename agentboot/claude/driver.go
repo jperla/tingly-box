@@ -148,6 +148,9 @@ func (d *Driver) Prepare(ctx context.Context, prompt string, opts agentboot.Exec
 		// Claude Code defers MCP discovery behind ToolSearch unless told not to.
 		env = MergeEnv(env, []string{FormatEnv(EnvEnableToolSearch, "false")})
 	}
+	if tools := terminalTools(opts); tools != "" {
+		env = MergeEnv(env, []string{FormatEnv(EnvTerminalMCPTools, tools)})
+	}
 	if opts.ResumeInterruptedTurn {
 		env = MergeEnv(env, []string{FormatEnv(EnvResumeInterruptedTurn, "1")})
 	}
